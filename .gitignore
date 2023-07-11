@@ -4,3 +4,4 @@ venv
 .settings
 **/bin/*
 **/lib/*
+data/*
