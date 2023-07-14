@@ -20,5 +20,8 @@ def set_initial_params(model: MF, size, latent_features):
     user_features = np.random.rand(size[0], latent_features)
     item_features = np.random.rand(latent_features, size[1])
 
+    print("Initial user features; ", user_features)
+    print("Initial item features; ", item_features)
+
     model.user_features = user_features
     model.item_features = item_features
