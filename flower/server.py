@@ -3,13 +3,15 @@ import flwr
 import pandas as pd
 import numpy as np
 import sys
+import time
+
+from typing import Dict
 
 from matrix_factorization import *
 import utils
 
-from typing import Dict
 
-n_latent = 5
+n_latent = 3
 
 client_id = sys.argv[1]
 
@@ -25,12 +27,6 @@ def fit_round(server_round: int) -> Dict:
 def get_evaluate_fn(model: MF):
     """Return an evaluation function for server-side evaluation."""
 
-    # Load test data here to avoid the overhead of doing it in `evaluate` itself
-    ratings = pd.read_csv("../data/movielens_cleaned_pivot_top10.csv", index_col="client_id")
-
-    client_s = ratings.iloc[client_id]
-    np_ratings = client_s.to_numpy()
-
     # The `evaluate` function will be called after every round
     def evaluate(server_round, parameters: flwr.common.NDArrays, config):
         # Update model with the latest parameters
@@ -43,9 +39,26 @@ def get_evaluate_fn(model: MF):
     return evaluate
 
 model = MF(n_latent)
-flwr.server.start_server(config=flwr.server.ServerConfig(num_rounds=10))
-strategy = flwr.server.strategy.FedAvg(
-        min_available_clients=2,
+
+ratings = pd.read_csv("../data/movielens_cleaned_pivot.csv", index_col="client_id")
+np_ratings = ratings.iloc[client_id].values.reshape(1, -1)
+
+ratings_size = np_ratings.shape
+utils.set_initial_params(model, ratings_size, n_latent)
+params = utils.get_model_parameters(model)
+
+start_time = time.time()
+
+strategy = flwr.server.strategy.FedAdam(
+        fraction_fit=0.3,
+        min_available_clients=5,
         evaluate_fn=get_evaluate_fn(model),
         on_fit_config_fn=fit_round,
+        initial_parameters=flwr.common.ndarrays_to_parameters(params),
     )
+flwr.server.start_server(config=flwr.server.ServerConfig(num_rounds=50),
+                            strategy=strategy)
+
+end_time = time.time()
+elapsed_time = end_time - start_time
+print("Elapsed time: {:.2f} seconds".format(elapsed_time))

@@ -49,3 +49,16 @@ class MF:
                     total_error += pow(error, 2)
         rmse = np.sqrt(total_error / np.count_nonzero(ratings))
         return rmse
+
+    def mae_evaluate(self, ratings):
+        movie_features = self.item_features[0]
+        total_error = 0
+        total_ratings = 0
+        for i in range(len(ratings)):
+            for j in range(len(ratings[i])):
+                if ratings[i][j] > 0:
+                    error = ratings[i][j] - np.dot(self.user_features[i, :], movie_features[:, j])
+                    total_error += abs(error)
+                    total_ratings += 1
+        mae = total_error / total_ratings
+        return mae
