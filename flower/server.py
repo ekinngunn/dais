@@ -49,14 +49,15 @@ params = utils.get_model_parameters(model)
 
 start_time = time.time()
 
+
 strategy = flwr.server.strategy.FedAdam(
         fraction_fit=0.3,
-        min_available_clients=5,
+        min_available_clients=3,
         evaluate_fn=get_evaluate_fn(model),
         on_fit_config_fn=fit_round,
         initial_parameters=flwr.common.ndarrays_to_parameters(params),
     )
-flwr.server.start_server(config=flwr.server.ServerConfig(num_rounds=50),
+flwr.server.start_server(config=flwr.server.ServerConfig(num_rounds=10), server_address="0.0.0.0:9081",
                             strategy=strategy)
 
 end_time = time.time()

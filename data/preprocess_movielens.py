@@ -18,7 +18,7 @@ print("After movie filtering, the new total movie number is: ", len(movie_filter
 client_counts = movie_filtered_df['client_id'].value_counts()
 
 # Filter the dataset to include only the rows with the top 10 client_id values
-top_10_clients = client_counts.nlargest(10)
+top_10_clients = client_counts
 filtered_df = movie_filtered_df[movie_filtered_df['client_id'].isin(top_10_clients.index)]
 
 print("Filtered client shape is: ", len(filtered_df.client_id.unique()))
@@ -33,6 +33,8 @@ movie_df.columns = movie_header
 
 movie_df['movie_name'] = movie_df['movie_name'].str.replace(r'\s*\(\d+\)$', '', regex=True)
 
+print(movie_df)
+
 merged_df = pd.merge(filtered_df, movie_df[['movie_id', 'movie_name']], on='movie_id')
 merged_df.sort_values(["client_id", "movie_id"], ascending=True, inplace=True)
 merged_df.reset_index(inplace=True, drop=True)
@@ -42,6 +44,22 @@ merged_df = merged_df.reindex(columns=column_order)
 
 rating_matrix = merged_df.pivot(index='client_id', columns='movie_id', values='rating').fillna(0)
 
-csv_file = 'movielens_cleaned_pivot_top10.csv'
+csv_file = 'movielens_cleaned_pivot.csv'
 
 rating_matrix.to_csv(csv_file, index=True)
+
+def get_movie_names(movie_ids, dataframe):
+    movie_names = []
+    for movie_id in movie_ids:
+        name = dataframe[dataframe['movie_id'] == movie_id]['movie_name'].values
+        if len(name) > 0:
+            movie_names.append(name[0])
+        else:
+            movie_names.append('Movie not found')
+    return movie_names
+
+movie_ids_list = rating_matrix.columns.to_list()
+
+movie_names = get_movie_names(movie_ids_list, movie_df)
+
+print(movie_names)
